@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoodLens</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6c63ff;
+      --secondary: #ff6584;
+      --dark: #0f0f1a;
+      --glass: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.1);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: var(--dark);
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .particles { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:hidden; }
+    .particle { position:absolute; border-radius:50%; animation:floatUp linear infinite; opacity:0.12; }
+    @keyframes floatUp {
+      0%   { transform:translateY(100vh) rotate(0deg); opacity:0; }
+      10%  { opacity:0.12; }
+      90%  { opacity:0.12; }
+      100% { transform:translateY(-100px) rotate(720deg); opacity:0; }
+    }
+    .navbar-glass {
+      background: rgba(15,15,26,0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      position: sticky; top:0; z-index:200;
+    }
+    .brand {
+      font-size:1.4rem; font-weight:800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-link-custom {
+      color: rgba(255,255,255,0.7) !important;
+      text-decoration: none;
+      padding: 0.4rem 0.9rem;
+      border-radius: 20px;
+      transition: all 0.3s;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .nav-link-custom:hover { background: rgba(255,255,255,0.08); color: #fff !important; }
+    .nav-link-custom.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff !important;
+    }
+    .btn-glow {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border: none; color: #fff;
+      padding: 0.6rem 1.8rem; border-radius: 50px;
+      font-weight: 600; cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.35);
+      text-decoration: none; display: inline-block;
+    }
+    .btn-glow:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,99,255,0.55); color: #fff; }
+    .btn-outline-glow {
+      background: transparent; border: 2px solid var(--primary);
+      color: var(--primary); padding: 0.5rem 1.4rem;
+      border-radius: 50px; font-weight: 600; cursor: pointer;
+      transition: all 0.3s; text-decoration: none; display: inline-block;
+    }
+    .btn-outline-glow:hover { background: var(--primary); color: #fff; }
+    .glass-card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 20px; backdrop-filter: blur(20px);
+      padding: 1.5rem; transition: transform 0.3s, box-shadow 0.3s; color: #fff;
+    }
+    .glass-card:hover { transform: translateY(-5px); box-shadow: 0 20px 60px rgba(108,99,255,0.2); }
+    .toast-msg {
+      position: fixed; bottom: 90px; right: 30px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff; padding: 0.9rem 1.8rem; border-radius: 12px;
+      z-index: 9999; box-shadow: 0 8px 30px rgba(108,99,255,0.4);
+      animation: slideIn 0.3s ease; display: none; font-weight: 600;
+    }
+    @keyframes slideIn { from{transform:translateX(100px);opacity:0} to{transform:translateX(0);opacity:1} }
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-track { background:#0f0f1a; }
+    ::-webkit-scrollbar-thumb { background:var(--primary); border-radius:3px; }
+    {% block extra_style %}{% endblock %}
+  </style>
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+
+  {% if current_user.is_authenticated %}
+  <nav class="navbar-glass d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <a href="/home" class="brand">🎭 MoodLens</a>
+    <div class="d-flex gap-1 align-items-center flex-wrap">
+      <a href="/home" class="nav-link-custom {% if request.path=='/home' %}active{% endif %}">
+        <i class="fas fa-home me-1"></i>Home
+      </a>
+      <a href="/dashboard" class="nav-link-custom {% if request.path=='/dashboard' %}active{% endif %}">
+        <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+      </a>
+      <a href="/dashboard#favourites" class="nav-link-custom">
+        <i class="fas fa-heart me-1"></i>Favourite
+      </a>
+      <a href="/dashboard#history" class="nav-link-custom">
+        <i class="fas fa-history me-1"></i>History
+      </a>
+      <a href="/time-set" class="nav-link-custom {% if request.path=='/time-set' %}active{% endif %}">
+        <i class="fas fa-clock me-1"></i>Time Set
+      </a>
+      <a href="/face-detection" class="nav-link-custom {% if request.path=='/face-detection' %}active{% endif %}">
+        <i class="fas fa-camera me-1"></i>Rescan
+      </a>
+      <a href="/logout" class="btn-outline-glow" style="font-size:0.85rem;padding:0.4rem 1rem;">
+        <i class="fas fa-sign-out-alt me-1"></i>Logout
+      </a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <div style="position:relative;z-index:1;">
+    {% block content %}{% endblock %}
+  </div>
+
+  <div class="toast-msg" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    (function(){
+      const c = document.getElementById('particles');
+      if (!c) return;
+      const colors = ['#6c63ff','#ff6584','#43e97b','#f7971e','#4facfe'];
+      for (let i=0; i<20; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const size = Math.random()*10+4;
+        p.style.cssText = `width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};left:${Math.random()*100}%;animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*10}s;`;
+        c.appendChild(p);
+      }
+    })();
+
+    function showToast(msg, dur=3000) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display='none', dur);
+    }
+
+    async function addFavourite(name, type, detail='') {
+      const emotion = document.body.dataset.emotion || 'neutral';
+      const r = await fetch('/api/add-favourite', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({name, type, detail, emotion})
+      });
+      const d = await r.json();
+      if (d.success) showToast('Added to Favourites!');
+    }
+
+    window.addEventListener('load', () => {
+      const hash = window.location.hash;
+      if (hash) {
+        const el = document.querySelector(hash);
+        if (el) setTimeout(() => el.scrollIntoView({behavior:'smooth'}), 300);
+      }
+    });
+  </script>
+  {% block extra_script %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block extra_style %}
+.home-header{text-align:center;padding:3rem 1rem 2rem;background:radial-gradient(ellipse at center,rgba(108,99,255,0.12) 0%,transparent 70%),var(--dark);}
+.emotion-badge-big{font-size:5rem;animation:bigBounce 3s infinite;display:inline-block;}
+@keyframes bigBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-15px) scale(1.1)}}
+.wave-text{font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,#6c63ff,#ff6584);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.mood-strip{background:linear-gradient(135deg,rgba(108,99,255,0.22),rgba(255,101,132,0.12));border:1px solid rgba(108,99,255,0.3);border-radius:16px;padding:1.5rem 2rem;margin-bottom:2rem;display:flex;align-items:center;gap:1.5rem;}
+.music-card{background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem;transition:all 0.3s;margin-bottom:0.8rem;}
+.music-card:hover{transform:translateX(5px);border-color:rgba(108,99,255,0.6);box-shadow:0 4px 20px rgba(108,99,255,0.2);}
+.track-icon{width:50px;height:50px;border-radius:12px;background:linear-gradient(135deg,#6c63ff,#ff6584);display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:800;color:#fff;flex-shrink:0;}
+.track-info{flex:1;min-width:0;}
+.track-info h6{margin:0;font-weight:600;font-size:0.92rem;}
+.track-info p{margin:0;color:rgba(255,255,255,0.45);font-size:0.78rem;}
+.heart-btn{background:none;border:none;font-size:1.1rem;cursor:pointer;opacity:0.4;transition:all 0.2s;flex-shrink:0;}
+.heart-btn:hover,.heart-btn.liked{opacity:1;}
+.open-btns{display:flex;gap:6px;flex-shrink:0;}
+.ob{border:none;padding:6px 10px;border-radius:9px;font-size:0.72rem;font-weight:700;cursor:pointer;transition:all 0.2s;white-space:nowrap;display:flex;align-items:center;gap:4px;}
+.ob:hover{transform:scale(1.07);filter:brightness(1.1);}
+.ob-yt{background:#dc2626;color:#fff;}
+.ob-sp{background:#1db954;color:#fff;}
+.movie-card{background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:1.3rem 1rem;text-align:center;transition:all 0.3s;cursor:pointer;}
+.movie-card:hover{transform:translateY(-6px);border-color:rgba(108,99,255,0.5);box-shadow:0 12px 35px rgba(108,99,255,0.2);}
+.micon{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#6c63ff,#ff6584);display:flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:800;color:#fff;margin:0 auto 0.9rem;}
+.rbadge{background:linear-gradient(135deg,#f7971e,#ffd200);color:#000;padding:0.18rem 0.65rem;border-radius:20px;font-size:0.72rem;font-weight:700;display:inline-block;}
+.sec-head{font-size:1.3rem;font-weight:800;margin-bottom:1.2rem;display:flex;align-items:center;gap:0.6rem;}
+.sec-head span{background:linear-gradient(135deg,#6c63ff,#ff6584);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.tip-banner{background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);border-radius:12px;padding:10px 14px;margin-bottom:1rem;font-size:0.8rem;color:rgba(255,255,255,0.55);display:flex;align-items:center;gap:8px;}
+{% endblock %}
+
+{% block content %}
+<div id="homePage">
+  <div class="home-header">
+    <div class="emotion-badge-big">{{ rec.emoji }}</div>
+    <h1 class="wave-text mt-2">You're feeling {{ emotion.title() }}!</h1>
+    <p style="color:rgba(255,255,255,0.45);margin-top:0.4rem;">Here's what we picked for your mood 🎯</p>
+  </div>
+
+  <div class="container py-3">
+    <div class="mood-strip">
+      <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#6c63ff,#ff6584);display:flex;align-items:center;justify-content:center;font-size:1.6rem;">{{ rec.emoji }}</div>
+      <div>
+        <h5 class="fw-bold mb-1">{{ emotion.title() }} Vibes</h5>
+        <p class="mb-0" style="color:rgba(255,255,255,0.55);font-size:0.85rem;">Curated Malayalam · Hindi · Bollywood picks</p>
+      </div>
+      <a href="/face-detection" class="btn-glow ms-auto" style="white-space:nowrap;font-size:0.85rem;"><i class="fas fa-redo me-1"></i>Rescan</a>
+    </div>
+
+    <div class="row g-5">
+
+      <!-- MUSIC -->
+      <div class="col-lg-6">
+        <div class="sec-head">🎵 <span>Music For You</span></div>
+        <div class="tip-banner">🔊 Click <strong>&nbsp;▶ YouTube&nbsp;</strong> or <strong>&nbsp;🎵 Spotify&nbsp;</strong> to play any song instantly!</div>
+
+        {% for track in rec.music %}
+        <div class="music-card">
+          <div class="track-icon">{{ track.genre[:3].upper() }}</div>
+          <div class="track-info">
+            <h6>{{ track.name }}</h6>
+            <p>{{ track.artist }} · {{ track.genre }}</p>
+          </div>
+          <div class="open-btns">
+            <button class="ob ob-yt" onclick="ytSearch('{{ track.name|replace("'","\\'") }}','{{ track.artist|replace("'","\\'") }}')">▶ YouTube</button>
+            <button class="ob ob-sp" onclick="spSearch('{{ track.name|replace("'","\\'") }}','{{ track.artist|replace("'","\\'") }}')">🎵 Spotify</button>
+          </div>
+          <button class="heart-btn" id="hb-{{ loop.index0 }}"
+            onclick="likeToggle({{ loop.index0 }},'{{ track.name|replace("'","\\'") }}','{{ track.artist|replace("'","\\'") }}')">🤍</button>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- MOVIES -->
+      <div class="col-lg-6">
+        <div class="sec-head">🎬 <span>Movies For You</span></div>
+        <div class="row g-3">
+          {% for film in rec.movies %}
+          <div class="col-sm-6">
+            <div class="movie-card" onclick="window.open('https://www.google.com/search?q={{ film.name|urlencode }}+full+movie+watch+online','_blank')">
+              <div class="micon">{{ film.genre[:3].upper() }}</div>
+              <h6 class="fw-bold mb-1" style="font-size:0.88rem;">{{ film.name }}</h6>
+              <p style="color:rgba(255,255,255,0.4);font-size:0.75rem;margin-bottom:0.6rem;">{{ film.genre }}</p>
+              <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                <span class="rbadge">⭐ {{ film.rating }}</span>
+                <button class="heart-btn" style="font-size:1rem;opacity:0.45;margin-left:0;"
+                  onclick="event.stopPropagation();addFavourite('{{ film.name|replace("'","\\'") }}','movie','{{ film.genre }}')">🤍</button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-4">
+      <div class="col-md-6">
+        <a href="/dashboard" class="glass-card d-block text-decoration-none text-center py-3">
+          <div style="font-size:1.8rem;">📊</div><div class="fw-bold mt-1" style="font-size:0.9rem;">Dashboard</div>
+        </a>
+      </div>
+      <div class="col-md-6">
+        <a href="/time-set" class="glass-card d-block text-decoration-none text-center py-3">
+          <div style="font-size:1.8rem;">⏰</div><div class="fw-bold mt-1" style="font-size:0.9rem;">Set Schedule</div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_script %}
+<script>
+// ✅ YouTube SEARCH — always finds correct song, never wrong video or unavailable
+function ytSearch(name, artist) {
+  const q = encodeURIComponent(name + ' ' + artist + ' official audio');
+  window.open('https://www.youtube.com/results?search_query=' + q, '_blank');
+}
+function spSearch(name, artist) {
+  const q = encodeURIComponent(name + ' ' + artist);
+  window.open('https://open.spotify.com/search/' + q, '_blank');
+}
+function likeToggle(i, name, artist) {
+  const b = document.getElementById('hb-' + i);
+  if (b.classList.contains('liked')) {
+    b.classList.remove('liked'); b.textContent = '🤍';
+  } else {
+    b.classList.add('liked'); b.textContent = '❤️';
+    addFavourite(name, 'music', artist);
+  }
+}
+</script>
+{% endblock %}

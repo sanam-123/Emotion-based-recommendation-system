@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block extra_style %}
+.time-header { text-align:center; padding:3rem 1rem 2rem; background:radial-gradient(ellipse at 70% 30%,rgba(79,172,254,0.1),transparent 60%),var(--dark); }
+.clock-display { font-size:4rem; font-weight:800; letter-spacing:4px; background:linear-gradient(135deg,#4facfe,#00f2fe); -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+.time-form-card { background:var(--glass); border:1px solid var(--border); border-radius:24px; padding:2rem; animation:slideUp 0.6s ease; }
+@keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+.time-input { background:rgba(255,255,255,0.07) !important; border:1px solid var(--border) !important; border-radius:12px !important; color:#fff !important; padding:0.8rem 1rem !important; font-size:1.1rem !important; width:100%; }
+.time-input:focus { border-color:#4facfe !important; box-shadow:0 0 0 3px rgba(79,172,254,0.2) !important; outline:none !important; }
+.period-btn { padding:0.6rem 1.5rem; border-radius:10px; border:2px solid var(--border); background:var(--glass); color:rgba(255,255,255,0.6); font-weight:700; cursor:pointer; transition:all 0.2s; }
+.period-btn.active { background:linear-gradient(135deg,#4facfe,#00f2fe); border-color:transparent; color:#000; }
+.type-btn { flex:1; padding:0.75rem; border-radius:12px; text-align:center; border:2px solid var(--border); background:var(--glass); color:rgba(255,255,255,0.6); cursor:pointer; transition:all 0.3s; font-size:0.85rem; font-weight:600; }
+.type-btn.active { background:linear-gradient(135deg,var(--primary),var(--secondary)); border-color:transparent; color:#fff; box-shadow:0 4px 15px rgba(108,99,255,0.4); }
+.day-btn { width:44px; height:44px; border-radius:50%; border:2px solid var(--border); background:var(--glass); color:rgba(255,255,255,0.6); cursor:pointer; font-size:0.8rem; font-weight:700; transition:all 0.2s; }
+.day-btn.active { background:linear-gradient(135deg,var(--primary),var(--secondary)); border-color:transparent; color:#fff; }
+.schedule-item { background:var(--glass); border:1px solid var(--border); border-radius:16px; padding:1.2rem 1.5rem; display:flex; align-items:center; gap:1rem; margin-bottom:0.8rem; animation:fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.schedule-time { font-size:1.6rem; font-weight:800; background:linear-gradient(135deg,#4facfe,#00f2fe); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.toggle-switch { position:relative; width:44px; height:24px; margin-left:auto; }
+.toggle-switch input { opacity:0; width:0; height:0; }
+.toggle-slider { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(255,255,255,0.2); border-radius:24px; cursor:pointer; transition:0.3s; }
+.toggle-slider:before { content:''; position:absolute; height:18px; width:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:0.3s; }
+input:checked + .toggle-slider { background:linear-gradient(135deg,var(--primary),var(--secondary)); }
+input:checked + .toggle-slider:before { transform:translateX(20px); }
+.orbit-clock { position:relative; width:120px; height:120px; margin:0 auto 1.5rem; }
+.clock-face { width:100%; height:100%; border-radius:50%; background:linear-gradient(135deg,rgba(79,172,254,0.2),rgba(0,242,254,0.1)); border:2px solid rgba(79,172,254,0.4); display:flex; align-items:center; justify-content:center; box-shadow:0 0 30px rgba(79,172,254,0.3); font-size:3rem; }
+{% endblock %}
+
+{% block content %}
+<div class="time-header">
+  <div class="orbit-clock"><div class="clock-face">⏰</div></div>
+  <div class="clock-display" id="liveClock">00:00:00</div>
+  <p style="color:rgba(255,255,255,0.5);margin-top:0.5rem;">Schedule your mood reminders</p>
+</div>
+
+<div class="container pb-5">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="time-form-card">
+        <h5 class="fw-bold mb-3"><i class="fas fa-plus-circle me-2" style="color:#4facfe;"></i>Add Schedule</h5>
+
+        <div class="mb-3">
+          <label style="color:rgba(255,255,255,0.6);font-size:0.85rem;margin-bottom:0.5rem;display:block;">Select Time</label>
+          <input type="time" id="timeInput" class="form-control time-input" value="08:00">
+        </div>
+
+        <div class="mb-3 d-flex gap-2">
+          <button class="period-btn active" id="amBtn" onclick="setPeriod('AM')">AM</button>
+          <button class="period-btn" id="pmBtn" onclick="setPeriod('PM')">PM</button>
+        </div>
+
+        <div class="mb-3">
+          <label style="color:rgba(255,255,255,0.6);font-size:0.85rem;margin-bottom:0.5rem;display:block;">Repeat</label>
+          <div class="d-flex gap-2 flex-wrap">
+            <div class="type-btn active" id="type-once"    onclick="setType('once')">🔔 Once</div>
+            <div class="type-btn"        id="type-daily"   onclick="setType('daily')">🔄 Daily</div>
+            <div class="type-btn"        id="type-weekday" onclick="setType('weekday')">💼 Weekdays</div>
+            <div class="type-btn"        id="type-custom"  onclick="setType('custom')">⚙️ Custom</div>
+          </div>
+        </div>
+
+        <div class="mb-3" id="customDays" style="display:none;">
+          <label style="color:rgba(255,255,255,0.6);font-size:0.85rem;margin-bottom:0.5rem;display:block;">Pick Days</label>
+          <div class="d-flex gap-2 flex-wrap">
+            {% for day in ['M','T','W','Th','F','Sa','Su'] %}
+            <button class="day-btn" onclick="toggleDay(this,'{{ day }}')">{{ day }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button class="btn-glow w-100 mt-2" onclick="saveSchedule()">
+          <i class="fas fa-bell me-2"></i>Set Reminder
+        </button>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <h5 class="fw-bold mb-3" style="color:rgba(255,255,255,0.8);">
+        <i class="fas fa-list-ul me-2" style="color:#4facfe;"></i>My Schedules
+      </h5>
+      <div id="schedulesList">
+        {% for s in schedules %}
+        <div class="schedule-item" id="sched-{{ s.id }}">
+          <div>
+            <div class="schedule-time">{{ s.time }} {{ s.period }}</div>
+            <div style="color:rgba(255,255,255,0.5);font-size:0.8rem;margin-top:0.2rem;">
+              {% if s.schedule_type == 'once' %}🔔 Once
+              {% elif s.schedule_type == 'daily' %}🔄 Daily
+              {% elif s.schedule_type == 'weekday' %}💼 Mon–Fri
+              {% else %}⚙️ Custom: {{ s.custom_days }}{% endif %}
+            </div>
+          </div>
+          <div class="ms-auto d-flex align-items-center gap-2">
+            <label class="toggle-switch">
+              <input type="checkbox" {% if s.active %}checked{% endif %} onchange="toggleSchedule({{ s.id }})">
+              <span class="toggle-slider"></span>
+            </label>
+            <button style="background:none;border:none;color:rgba(255,101,132,0.7);font-size:1rem;cursor:pointer;" onclick="deleteSchedule({{ s.id }})">🗑️</button>
+          </div>
+        </div>
+        {% else %}
+        <div id="emptyMsg" style="text-align:center;padding:3rem;color:rgba(255,255,255,0.3);">
+          <div style="font-size:3rem;margin-bottom:1rem;">🕐</div>
+          <p>No schedules yet. Add your first reminder!</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_script %}
+<script>
+let selectedPeriod='AM', selectedType='once', selectedDays=[];
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('liveClock').textContent =
+    String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+}
+updateClock(); setInterval(updateClock,1000);
+
+function setPeriod(p) {
+  selectedPeriod=p;
+  document.getElementById('amBtn').classList.toggle('active',p==='AM');
+  document.getElementById('pmBtn').classList.toggle('active',p==='PM');
+}
+
+function setType(t) {
+  selectedType=t;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('type-'+t).classList.add('active');
+  document.getElementById('customDays').style.display = t==='custom'?'block':'none';
+}
+
+function toggleDay(btn,day) {
+  btn.classList.toggle('active');
+  if (btn.classList.contains('active')) { if (!selectedDays.includes(day)) selectedDays.push(day); }
+  else { selectedDays = selectedDays.filter(d=>d!==day); }
+}
+
+async function saveSchedule() {
+  const time = document.getElementById('timeInput').value;
+  if (!time) { showToast('Please select a time!'); return; }
+  const r = await fetch('/api/save-schedule', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({time, period:selectedPeriod, type:selectedType, customDays:selectedDays})
+  });
+  const d = await r.json();
+  if (d.success) { showToast('Schedule saved!'); setTimeout(()=>location.reload(),800); }
+}
+
+async function toggleSchedule(id) {
+  await fetch('/api/toggle-schedule', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+}
+
+async function deleteSchedule(id) {
+  await fetch('/api/delete-schedule', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+  const el = document.getElementById('sched-'+id);
+  if (el) { el.style.opacity='0'; setTimeout(()=>el.remove(),300); }
+  showToast('Schedule deleted');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block extra_style %}
+.dash-hero { padding:2.5rem 0 1.5rem; background:radial-gradient(ellipse at 30% 50%,rgba(108,99,255,0.12),transparent 60%),var(--dark); }
+.stat-card { background:var(--glass); border:1px solid var(--border); border-radius:20px; padding:1.5rem; text-align:center; animation:popIn 0.5s ease both; transition:all 0.3s; }
+.stat-card:hover { transform:translateY(-4px); box-shadow:0 15px 40px rgba(108,99,255,0.2); }
+@keyframes popIn { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+.stat-big { font-size:2.8rem; font-weight:800; }
+.stat-label { color:rgba(255,255,255,0.5); font-size:0.82rem; margin-top:0.2rem; }
+.section-card { background:var(--glass); border:1px solid var(--border); border-radius:22px; padding:1.8rem; margin-bottom:1.5rem; }
+.section-title { font-size:1.2rem; font-weight:700; margin-bottom:1.2rem; background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; display:flex; align-items:center; gap:0.5rem; }
+.fav-chip { display:inline-flex; align-items:center; gap:0.5rem; padding:0.4rem 1rem; border-radius:20px; margin:0.25rem; background:rgba(108,99,255,0.1); border:1px solid rgba(108,99,255,0.25); font-size:0.83rem; transition:all 0.2s; }
+.fav-chip:hover { background:rgba(108,99,255,0.2); }
+.remove-btn { background:none; border:none; color:rgba(255,255,255,0.3); cursor:pointer; font-size:0.85rem; padding:0; transition:color 0.2s; }
+.remove-btn:hover { color:#ff6584; }
+.history-row { display:flex; align-items:center; gap:0.9rem; padding:0.65rem 0.9rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); margin-bottom:0.45rem; transition:all 0.3s; }
+.history-row:hover { background:rgba(255,255,255,0.06); }
+.emotion-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.rec-mini { display:flex; align-items:center; gap:0.8rem; padding:0.7rem 1rem; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); margin-bottom:0.5rem; transition:all 0.2s; }
+.rec-mini:hover { background:rgba(108,99,255,0.08); border-color:rgba(108,99,255,0.3); }
+.action-card { background:var(--glass); border:1px solid var(--border); border-radius:18px; padding:1.5rem; text-align:center; text-decoration:none; color:#fff; transition:all 0.3s; display:block; }
+.action-card:hover { transform:translateY(-5px); box-shadow:0 15px 40px rgba(108,99,255,0.2); color:#fff; }
+.del-hist-btn { background:none; border:none; color:rgba(255,255,255,0.2); cursor:pointer; font-size:0.9rem; padding:0 0 0 0.5rem; flex-shrink:0; transition:color 0.2s; }
+.del-hist-btn:hover { color:#ff6584; }
+{% endblock %}
+
+{% block content %}
+<div class="dash-hero">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div>
+        <h2 class="fw-bold mb-0">
+          👋 Hello,
+          <span style="background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+            {{ user_name }}!
+          </span>
+        </h2>
+        <p style="color:rgba(255,255,255,0.45);margin:0.2rem 0 0;">
+          Current mood: <strong style="color:#fff;">{{ rec.emoji }} {{ emotion.title() }}</strong>
+        </p>
+      </div>
+      <a href="/face-detection" class="btn-glow ms-auto"><i class="fas fa-camera me-2"></i>Rescan Mood</a>
+    </div>
+  </div>
+</div>
+
+<div class="container py-4">
+  <!-- Stats -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card" style="animation-delay:0s;">
+        <div class="stat-big" style="color:var(--primary);">{{ rec.music|length }}</div>
+        <div class="stat-label">🎵 Songs Ready</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card" style="animation-delay:0.1s;">
+        <div class="stat-big" style="color:var(--secondary);">{{ rec.movies|length }}</div>
+        <div class="stat-label">🎬 Movies Ready</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card" style="animation-delay:0.2s;">
+        <div class="stat-big" style="color:#43e97b;">{{ total_favs }}</div>
+        <div class="stat-label">❤️ Favourites</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card" style="animation-delay:0.3s;">
+        <div class="stat-big" style="color:#f7971e;">{{ recent|length }}</div>
+        <div class="stat-label">📸 Total Scans</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- LEFT -->
+    <div class="col-lg-5">
+      <div class="section-card">
+        <div class="section-title"><i class="fas fa-chart-pie"></i> Emotion Overview</div>
+        <canvas id="emotionChart" height="230"></canvas>
+      </div>
+      <div class="section-card">
+        <div class="section-title"><i class="fas fa-magic"></i> Recommended for You</div>
+        <p style="color:rgba(255,255,255,0.45);font-size:0.82rem;margin-bottom:0.9rem;">
+          Based on your <strong style="color:#fff;">{{ emotion.title() }}</strong> mood
+        </p>
+        {% for song in rec.music[:3] %}
+        <div class="rec-mini">
+          <span style="font-size:1.3rem;">{{ song.mood }}</span>
+          <div>
+            <div style="font-size:0.88rem;font-weight:600;">{{ song.name }}</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.4);">{{ song.artist }} · {{ song.genre }}</div>
+          </div>
+          <button class="ms-auto" style="background:none;border:none;color:rgba(255,255,255,0.4);cursor:pointer;"
+            onclick="addFavourite('{{ song.name }}','music','{{ song.artist }}')">🤍</button>
+        </div>
+        {% endfor %}
+        <a href="/home" class="btn-glow d-block text-center mt-3" style="font-size:0.85rem;padding:0.6rem;">
+          View All Recommendations →
+        </a>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col-lg-7">
+      <!-- FAVOURITES -->
+      <div class="section-card" id="favourites">
+        <div class="section-title"><i class="fas fa-heart"></i> My Favourites</div>
+        {% if favourites %}
+          {% for emotion_key, items in favourites.items() %}
+          <div class="mb-3">
+            <div style="color:rgba(255,255,255,0.5);font-size:0.78rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:0.5rem;">
+              {{ emotion_key.title() }}
+            </div>
+            {% for s in items.music %}
+            <div class="fav-chip">
+              🎵 {{ s.item_name }}
+              <button class="remove-btn" onclick="removeFav('{{ s.item_name }}', this)">✕</button>
+            </div>
+            {% endfor %}
+            {% for m in items.movie %}
+            <div class="fav-chip">
+              🎬 {{ m.item_name }}
+              <button class="remove-btn" onclick="removeFav('{{ m.item_name }}', this)">✕</button>
+            </div>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:2rem 0;color:rgba(255,255,255,0.25);">
+            <div style="font-size:3rem;margin-bottom:0.8rem;">🤍</div>
+            <p>No favourites yet!</p>
+            <a href="/home" style="color:var(--primary);">Go add some →</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- HISTORY -->
+      <div class="section-card" id="history">
+        <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:0.5rem;">
+            <i class="fas fa-history"></i> Scan History
+          </span>
+          {% if recent %}
+          <button onclick="clearAllHistory()"
+            style="background:rgba(255,101,132,0.1);border:1px solid rgba(255,101,132,0.3);color:rgba(255,101,132,0.9);padding:0.3rem 0.9rem;border-radius:20px;font-size:0.75rem;font-weight:600;cursor:pointer;-webkit-text-fill-color:rgba(255,101,132,0.9);">
+            🗑️ Clear All
+          </button>
+          {% endif %}
+        </div>
+        <div id="historyList">
+          {% for item in recent %}
+          <div class="history-row" id="hist-{{ item['id'] }}">
+            <div class="emotion-dot" style="background:
+              {% if item.emotion=='happy' %}#FFD700
+              {% elif item.emotion=='sad' %}#6495ED
+              {% elif item.emotion=='angry' %}#FF4500
+              {% elif item.emotion=='fear' %}#9932CC
+              {% elif item.emotion=='calm' %}#3CB371
+              {% elif item.emotion=='anxious' %}#9370DB
+              {% elif item.emotion=='surprise' %}#FF69B4
+              {% else %}#20B2AA{% endif %};"></div>
+            <span style="font-size:0.88rem;font-weight:500;">{{ item.emotion.title() }}</span>
+            <span style="color:rgba(255,255,255,0.3);font-size:0.73rem;margin-left:auto;">
+              {{ item.detected_at[:16] if item.detected_at else '' }}
+            </span>
+            <button class="del-hist-btn" onclick="deleteHistory({{ item['id'] }})">✕</button>
+          </div>
+          {% else %}
+          <div id="emptyHistory" style="text-align:center;padding:2rem 0;color:rgba(255,255,255,0.25);">
+            <div style="font-size:3rem;">📷</div>
+            <p class="mt-2">No scans yet!</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mt-2">
+    <div class="col-md-6">
+      <a href="/home" class="action-card" style="background:linear-gradient(135deg,rgba(108,99,255,0.15),rgba(255,101,132,0.1));">
+        <div style="font-size:2.5rem;">🎵</div>
+        <div class="fw-bold mt-1">Music &amp; Movies</div>
+        <small style="color:rgba(255,255,255,0.45);">See today's recommendations</small>
+      </a>
+    </div>
+    <div class="col-md-6">
+      <a href="/time-set" class="action-card" style="background:linear-gradient(135deg,rgba(67,233,123,0.12),rgba(79,172,254,0.1));">
+        <div style="font-size:2.5rem;">⏰</div>
+        <div class="fw-bold mt-1">Set Schedule</div>
+        <small style="color:rgba(255,255,255,0.45);">Get mood reminders</small>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_script %}
+<script>
+const histData = {{ history_data|safe }};
+const labels   = Object.keys(histData);
+const values   = Object.values(histData);
+const bgColors = { happy:'#FFD700',sad:'#6495ED',angry:'#FF4500',fear:'#9932CC',surprise:'#FF69B4',neutral:'#20B2AA',calm:'#3CB371',anxious:'#9370DB' };
+
+if (labels.length > 0) {
+  new Chart(document.getElementById('emotionChart'), {
+    type: 'doughnut',
+    data: {
+      labels: labels.map(l => l.charAt(0).toUpperCase()+l.slice(1)),
+      datasets: [{ data:values, backgroundColor:labels.map(l=>bgColors[l]||'#888'), borderWidth:0, hoverOffset:12 }]
+    },
+    options: {
+      responsive:true, cutout:'65%',
+      plugins: { legend: { position:'bottom', labels:{ color:'rgba(255,255,255,0.6)', padding:12, font:{size:11} } } },
+      animation: { animateRotate:true, duration:1500 }
+    }
+  });
+} else {
+  document.getElementById('emotionChart').parentElement.innerHTML =
+    `<div style="text-align:center;padding:3rem 0;color:rgba(255,255,255,0.25);"><div style="font-size:3rem;">📊</div><p class="mt-2">Scan your face to see data!</p></div>`;
+}
+
+async function removeFav(name, btn) {
+  const r = await fetch('/api/remove-favourite', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name}) });
+  const d = await r.json();
+  if (d.success) { btn.closest('.fav-chip').remove(); showToast('Removed from favourites'); }
+}
+
+async function deleteHistory(id) {
+  const r = await fetch('/api/delete-history', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+  const d = await r.json();
+  if (d.success) {
+    const row = document.getElementById('hist-'+id);
+    if (row) { row.style.opacity='0'; row.style.transform='translateX(30px)'; setTimeout(()=>{ row.remove(); checkEmpty(); }, 300); }
+    showToast('Deleted');
+  }
+}
+
+async function clearAllHistory() {
+  if (!confirm('Delete ALL scan history?')) return;
+  const r = await fetch('/api/clear-history', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('historyList').innerHTML = `<div style="text-align:center;padding:2rem 0;color:rgba(255,255,255,0.25);"><div style="font-size:3rem;">📷</div><p class="mt-2">No scans yet!</p></div>`;
+    showToast('All history cleared!');
+  }
+}
+
+function checkEmpty() {
+  const list = document.getElementById('historyList');
+  if (list && list.querySelectorAll('.history-row').length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:2rem 0;color:rgba(255,255,255,0.25);"><div style="font-size:3rem;">📷</div><p class="mt-2">No scans yet!</p></div>`;
+  }
+}
+</script>
+{% endblock %}

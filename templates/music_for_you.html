@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Music For You</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#090b14; --card:#0e1119; --border:#1e2235;
+      --green:#22c55e; --purple:#a855f7; --pink:#ec4899;
+      --text:#f0f0f8; --muted:#5a5f7a;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{
+      background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);
+      min-height:100vh;padding:28px 18px 60px;max-width:520px;margin:0 auto;overflow-x:hidden;
+    }
+    body::before{
+      content:'';position:fixed;width:320px;height:320px;
+      background:radial-gradient(circle,rgba(168,85,247,0.13),transparent 70%);
+      top:-80px;right:-80px;border-radius:50%;pointer-events:none;
+    }
+
+    .header{display:flex;align-items:center;gap:10px;margin-bottom:20px;animation:fadeDown .5s ease;}
+    .header h1{
+      font-family:'Syne',sans-serif;font-size:23px;font-weight:800;
+      background:linear-gradient(90deg,var(--purple),#f472b6);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+
+    .tip{
+      background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);
+      border-radius:14px;padding:11px 15px;margin-bottom:20px;
+      font-size:0.82rem;color:rgba(255,255,255,0.6);
+      display:flex;align-items:center;gap:8px;
+    }
+
+    /* Song card */
+    .song-card{
+      background:var(--card);border:1px solid var(--border);border-radius:18px;
+      padding:13px 14px;display:flex;align-items:center;gap:12px;
+      margin-bottom:10px;animation:fadeUp .4s ease both;
+      transition:border-color .2s,box-shadow .2s;
+    }
+    .song-card:hover{border-color:rgba(108,99,255,0.45);box-shadow:0 4px 18px rgba(108,99,255,0.12);}
+
+    .tag{
+      width:50px;height:50px;border-radius:12px;flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;
+      font-family:'Syne',sans-serif;font-weight:800;font-size:11px;color:#fff;letter-spacing:.5px;
+    }
+    .info{flex:1;min-width:0;}
+    .info .name{font-family:'Syne',sans-serif;font-weight:700;font-size:13.5px;color:#fff;}
+    .info .sub{color:var(--muted);font-size:11.5px;margin-top:2px;}
+
+    .btns{display:flex;flex-direction:column;gap:5px;flex-shrink:0;}
+    .byt,.bsp{
+      border:none;border-radius:9px;padding:6px 11px;
+      font-family:'Syne',sans-serif;font-weight:700;font-size:11px;
+      cursor:pointer;white-space:nowrap;
+      display:flex;align-items:center;gap:4px;
+      transition:transform .15s,filter .15s;
+    }
+    .byt{background:#dc2626;color:#fff;}
+    .bsp{background:#1db954;color:#fff;}
+    .byt:hover,.bsp:hover{transform:scale(1.07);filter:brightness(1.1);}
+
+    .like{
+      background:none;border:none;font-size:18px;cursor:pointer;
+      color:#333;flex-shrink:0;transition:color .2s,transform .15s;
+    }
+    .like:hover{transform:scale(1.2);}
+    .like.on{color:var(--pink);}
+
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <span style="font-size:24px">🎵</span>
+  <h1>Music For You</h1>
+</div>
+
+<div class="tip">
+  🔊 Click <strong>&nbsp;▶ YouTube&nbsp;</strong> or <strong>&nbsp;🎵 Spotify&nbsp;</strong> — opens the exact song instantly!
+</div>
+
+<div id="list"></div>
+
+<script>
+const songs = [
+  {id:1,  name:'Kun Faya Kun',          artist:'AR Rahman',        genre:'Bollywood Sufi', tag:'BOL', c:'linear-gradient(135deg,#7c3aed,#a855f7)'},
+  {id:2,  name:'Nenjil Thunivirundhal', artist:'D. Imman',         genre:'Tamil',          tag:'TAM', c:'linear-gradient(135deg,#db2777,#f472b6)'},
+  {id:3,  name:'Tum Hi Ho',             artist:'Arijit Singh',     genre:'Bollywood',      tag:'BOL', c:'linear-gradient(135deg,#b45309,#fbbf24)'},
+  {id:4,  name:'Malare',                artist:'Vijay Yesudas',    genre:'Malayalam',      tag:'MAL', c:'linear-gradient(135deg,#065f46,#34d399)'},
+  {id:5,  name:'Channa Mereya',         artist:'Arijit Singh',     genre:'Bollywood',      tag:'BOL', c:'linear-gradient(135deg,#1e3a8a,#60a5fa)'},
+  {id:6,  name:'Naatu Naatu',           artist:'Rahul Sipligunj',  genre:'Telugu',         tag:'TEL', c:'linear-gradient(135deg,#7e22ce,#e879f9)'},
+  {id:7,  name:'Kesariya',              artist:'Arijit Singh',     genre:'Bollywood',      tag:'BOL', c:'linear-gradient(135deg,#92400e,#f59e0b)'},
+  {id:8,  name:'Agar Tum Saath Ho',     artist:'Arijit Singh',     genre:'Bollywood',      tag:'BOL', c:'linear-gradient(135deg,#4c1d95,#8b5cf6)'},
+  {id:9,  name:'Jimmiki Kammal',        artist:'Sheela Rajkumar',  genre:'Malayalam',      tag:'MAL', c:'linear-gradient(135deg,#831843,#fb7185)'},
+  {id:10, name:'Sadda Haq',             artist:'Mohit Chauhan',    genre:'Bollywood Rock', tag:'BOL', c:'linear-gradient(135deg,#7f1d1d,#f87171)'},
+  {id:11, name:'Munbe Vaa',             artist:'AR Rahman',        genre:'Tamil',          tag:'TAM', c:'linear-gradient(135deg,#134e4a,#2dd4bf)'},
+  {id:12, name:'Butta Bomma',           artist:'Armaan Malik',     genre:'Telugu',         tag:'TEL', c:'linear-gradient(135deg,#0f172a,#38bdf8)'},
+];
+
+// ✅ Uses YouTube SEARCH — always finds the exact correct song, never wrong video
+function ytSearch(name, artist) {
+  const q = encodeURIComponent(name + ' ' + artist + ' official audio');
+  window.open('https://www.youtube.com/results?search_query=' + q, '_blank');
+}
+
+function spSearch(name, artist) {
+  const q = encodeURIComponent(name + ' ' + artist);
+  window.open('https://open.spotify.com/search/' + q, '_blank');
+}
+
+let liked = {};
+function toggleLike(id) {
+  liked[id] = !liked[id];
+  const b = document.getElementById('l' + id);
+  b.textContent = liked[id] ? '♥' : '♡';
+  b.classList.toggle('on', liked[id]);
+}
+
+function render() {
+  const list = document.getElementById('list');
+  songs.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'song-card';
+    d.style.animationDelay = (i * 0.055) + 's';
+    d.innerHTML = `
+      <div class="tag" style="background:${s.c}">${s.tag}</div>
+      <div class="info">
+        <div class="name">${s.name}</div>
+        <div class="sub">${s.artist} · ${s.genre}</div>
+      </div>
+      <div class="btns">
+        <button class="byt" onclick="ytSearch('${s.name.replace(/'/g,"\\'")}','${s.artist.replace(/'/g,"\\'")}')">▶ YouTube</button>
+        <button class="bsp" onclick="spSearch('${s.name.replace(/'/g,"\\'")}','${s.artist.replace(/'/g,"\\'")}')">🎵 Spotify</button>
+      </div>
+      <button class="like" id="l${s.id}" onclick="toggleLike(${s.id})">♡</button>
+    `;
+    list.appendChild(d);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
